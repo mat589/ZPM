@@ -28,6 +28,12 @@ export interface UpdateVersion {
   downloadUrl: string;
 }
 
+interface GitHubItem {
+  type: 'dir' | 'file';
+  name: string;
+  [key: string]: any;
+}
+
 // Get fetch function - use global fetch in Node.js 18+ or fallback to node-fetch
 function getFetchFn() {
   if (typeof globalThis.fetch === 'function') {
@@ -351,12 +357,34 @@ export class GitHubManager {
     }
   }
 
+  async fetchDirectoryContents(path: string): Promise<any[]> {
+    const octokit = await this.getOctokit();
+    const { owner, repo } = await this.getRepository();
+
+    try {
+      const response = await octokit.rest.repos.getContent({
+        owner: owner,
+        repo: repo,
+        path: path,
+        ref: 'main'
+      });
+      
+      if (!Array.isArray(response.data)) {
+        return [];
+      }
+      
+      return response.data;
+    } catch (error) {
+      throw new Error(`Failed to fetch directory contents: ${error}`);
+    }
+  }
+
   async getLatestZpmVersion(): Promise<string | null> {
     try {
       const files = await this.fetchDirectoryContents('ZPM-updates');
       const versionDirs = files
-        .filter((file) => file.type === 'dir')
-        .map((file) => file.name);
+        .filter((file: GitHubItem) => file.type === 'dir')
+        .map((file: GitHubItem) => file.name);
 
       if (versionDirs.length === 0) {
         return null;
