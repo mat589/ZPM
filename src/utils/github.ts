@@ -1,6 +1,7 @@
 import { Octokit } from 'octokit';
 import * as fs from 'fs-extra';
 import * as path from 'path';
+import * as semver from 'semver';
 import { configManager } from './config';
 import { GitHubFile, ProjectInfo } from '../types';
 
@@ -232,6 +233,58 @@ export class GitHubManager {
       return true;
     } catch (error) {
       return false;
+    }
+  }
+
+  async getLatestZpmVersion(): Promise<string | null> {
+    try {
+      const files = await this.listDirectory('projects/zpm-cli');
+      const versionDirs = files
+        .filter((file) => file.type === 'dir')
+        .map((file) => file.name);
+
+      if (versionDirs.length === 0) {
+        return null;
+      }
+
+      // Import here to avoid circular dependency
+      const { VersionManager } = await import('./version');
+      const sortedVersions = VersionManager.sortVersions(versionDirs);
+
+      // Return the highest version
+      return sortedVersions[sortedVersions.length - 1] || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async downloadZpmPackage(version: string, localPath: string): Promise<void> {
+    const remotePath = `projects/zpm-cli/${version}`;
+    await this.downloadDirectory(remotePath, localPath);
+  }
+
+  async getReleaseAssetDownloadUrl(owner: string, repo: string, tagName: string): Promise<string | null> {
+    try {
+      const octokit = await this.getOctokit();
+
+      const response = await octokit.request('GET /repos/{owner}/{repo}/releases/tags/{tag}', {
+        owner,
+        repo,
+        tag: tagName
+      });
+
+      const release = response.data as any;
+      if (release.assets && release.assets.length > 0) {
+        // Return the URL of the first asset (typically the package file)
+        return release.assets[0].browser_download_url || null;
+      }
+
+      return null;
+    } catch (error: any) {
+      if (error.status === 404) {
+        return null;
+      }
+      throw new Error(`Failed to get release asset: ${error.message}`);
     }
   }
 }

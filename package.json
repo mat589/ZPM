@@ -1,6 +1,6 @@
 {
   "name": "zpm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ZPM - The Zeus Project Manager with GitHub integration",
   "main": "dist/cli/index.js",
   "bin": {

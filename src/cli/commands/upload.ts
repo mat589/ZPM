@@ -3,6 +3,7 @@ import chalk from 'chalk';
 import path from 'path';
 import { projectManager } from '../../utils/project';
 import { githubManager } from '../../utils/github';
+import { VersionManager } from '../../utils/version';
 
 export async function uploadCommand(): Promise<void> {
   console.log(chalk.cyan('\n📤 Upload Project to GitHub\n'));
@@ -21,7 +22,7 @@ export async function uploadCommand(): Promise<void> {
 
         const isValid = await projectManager.validateLocalProject(input);
         if (!isValid) {
-          return 'Path must contain version directories (e.g., v1, v2, etc.)';
+          return 'Path must contain valid version directories (e.g., v1, v2, v1.0.0, v2.5, etc.)';
         }
 
         return true;
@@ -34,13 +35,17 @@ export async function uploadCommand(): Promise<void> {
   const localVersions = await projectManager.detectLocalProjectVersions(localPath);
 
   if (localVersions.length === 0) {
-    console.log(chalk.yellow('No version directories found.'));
-    console.log(chalk.gray('Make sure your project has version folders like v1, v2, v1.0.0, etc.\n'));
+    console.log(chalk.yellow('No valid version directories found.'));
+    console.log(chalk.gray('Make sure your project has version folders like v1, v2, v1.0.0, v2.5, etc.'));
+    console.log(chalk.gray('Valid patterns: v1, v2, v1.0, v2.5, v1.0.0, v2.5.1\n'));
     return;
   }
 
   console.log(chalk.gray(`Found ${localVersions.length} version(s):`));
-  localVersions.forEach((v) => console.log(`  - ${v}`));
+  localVersions.forEach((v) => {
+    const versionNumber = VersionManager.extractVersionNumber(v);
+    console.log(`  - ${v} (${versionNumber})`);
+  });
 
   // Prompt for project name
   const defaultName = await projectManager.getProjectNameFromPath(localPath);

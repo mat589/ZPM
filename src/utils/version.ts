@@ -4,24 +4,31 @@ import * as path from 'path';
 import { VersionInfo } from '../types';
 
 export class VersionManager {
+  // Enhanced pattern to match: v1, v2, v2.5, v1.0.0, v2.5.1, v1.0.0-beta, etc.
   private static VERSION_PATTERN = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[-+].*)?$/i;
 
   static normalizeVersion(version: string): string {
-    let normalized = version.toLowerCase();
+    let normalized = version.trim().toLowerCase();
 
-    if (!normalized.startsWith('v')) {
-      normalized = 'v' + normalized;
-    }
+    // Remove 'v' prefix if present for processing
+    const withoutV = normalized.replace(/^v/, '');
 
-    return normalized;
+    // Re-add 'v' prefix for consistency
+    return 'v' + withoutV;
+  }
+
+  static extractVersionNumber(version: string): string {
+    // Remove the 'v' prefix to get just the version number
+    const normalized = this.normalizeVersion(version);
+    return normalized.replace(/^v/, '');
   }
 
   static parseVersion(version: string): semver.SemVer | null {
-    const normalized = this.normalizeVersion(version);
-    const withoutV = normalized.replace(/^v/, '');
+    const versionNumber = this.extractVersionNumber(version);
 
     try {
-      return semver.parse(withoutV);
+      const parsed = semver.parse(versionNumber, { loose: true });
+      return parsed;
     } catch {
       return null;
     }
@@ -46,6 +53,11 @@ export class VersionManager {
     return this.VERSION_PATTERN.test(dirName);
   }
 
+  static isValidVersionFormat(version: string): boolean {
+    const parsed = this.parseVersion(version);
+    return parsed !== null;
+  }
+
   static async detectVersionDirectories(basePath: string): Promise<VersionInfo[]> {
     const entries = await fs.readdir(basePath);
     const versions: VersionInfo[] = [];
@@ -55,10 +67,15 @@ export class VersionManager {
       const stat = await fs.stat(entryPath);
 
       if (stat.isDirectory() && this.isVersionDirectory(entry)) {
-        versions.push({
-          version: this.normalizeVersion(entry),
-          path: entryPath
-        });
+        const normalized = this.normalizeVersion(entry);
+        const parsed = this.parseVersion(entry);
+
+        if (parsed) {
+          versions.push({
+            version: normalized,
+            path: entryPath
+          });
+        }
       }
     }
 

@@ -6,10 +6,11 @@ A full-featured CLI package manager with GitHub integration for managing version
 
 - 🚀 **Easy Project Management**: Install, upload, update, and uninstall projects with simple commands
 - 🔐 **Secure Authentication**: Password-protected CLI with GitHub token integration
-- 📦 **Version Control**: Support for semver-style versioning (v1, v2, v2.5, etc.)
+- 📦 **Version Control**: Support for semver-style versioning (v1, v2, v2.5, v1.0.0, etc.)
 - 🔄 **GitHub Integration**: Read from/write to GitHub repositories for project storage
 - 🎯 **Interactive CLI**: Arrow key selection, confirmation prompts, and colored output
 - 📁 **Smart Upload Logic**: Handles new projects and existing projects with new versions intelligently
+- 🆙 **Self-Update**: Built-in command to update ZPM to the latest version with rollback support
 
 ## Installation
 
@@ -37,6 +38,19 @@ npm link
 ```
 
 ## Quick Start
+
+### 0. Check for Updates (Optional)
+
+If you already have ZPM installed, check for updates:
+
+```bash
+zpm self-update
+```
+
+This will:
+- Check the latest version available in the repository
+- Prompt you if an update is available
+- Download and install the update with backup support
 
 ### 1. Initial Setup
 
@@ -326,7 +340,7 @@ Uninstallation cancelled.
 
 ### `zpm update [project-name]`
 
-Update projects to their latest versions.
+Update installed projects to their latest versions.
 
 **Arguments:**
 - `project-name` (optional): Name of project to update
@@ -384,6 +398,102 @@ Updating...
 ### `zpm upgrade [project-name]`
 
 Alias for `zpm update`. Same behavior and functionality.
+
+### `zpm self-update`
+
+Update ZPM to the latest version from the GitHub repository.
+
+**Features:**
+- Checks for new versions in `projects/zpm-cli/` directory
+- Compares current version with latest available
+- Prompts for confirmation before updating
+- Downloads and installs the new version
+- Creates backup before update (rollback if update fails)
+- Provides clear error messages and retry options
+- Displays update success with version bump information
+
+**Examples:**
+```bash
+# Update to latest version
+$ zpm self-update
+
+🔄 ZPM Self-Update
+
+Current version: v1.0.0
+Checking for updates...
+
+Latest version: v1.0.1
+
+⬆️  Update available: v1.0.1
+
+? Update from v1.0.0 to v1.0.1? Yes
+
+🔄 Updating to v1.0.1...
+
+Creating backup...
+✓ Backup created
+
+Downloading update package...
+  Downloading: 100%
+  ✓ Download complete
+
+Extracting package...
+  ✓ Package extracted
+
+✓ Update successful!
+
+✓ Successfully updated from v1.0.0 to v1.0.1
+```
+
+**Already on latest version:**
+```bash
+$ zpm self-update
+
+🔄 ZPM Self-Update
+
+Current version: v1.0.1
+Checking for updates...
+
+Latest version: v1.0.1
+
+✓ You're already on the latest version: v1.0.1
+```
+
+**Update failure with rollback:**
+```bash
+$ zpm self-update
+
+🔄 ZPM Self-Update
+
+Current version: v1.0.0
+Checking for updates...
+
+Latest version: v1.0.1
+
+⬆️  Update available: v1.0.1
+
+? Update from v1.0.0 to v1.0.1? Yes
+
+🔄 Updating to v1.0.1...
+
+Creating backup...
+✓ Backup created
+
+Downloading update package...
+  ✗ Update failed after 3 attempts
+
+? Restore previous version? Yes
+
+  Restoring backup...
+  ✓ Backup restored
+
+✗ Update failed. Please try again or install manually.
+```
+
+**Command alias:**
+```bash
+zpm update-self
+```
 
 ## Authentication
 
@@ -585,7 +695,8 @@ zpm/
 │   │       ├── upload.ts      # Upload command
 │   │       ├── uninstall.ts   # Uninstall command
 │   │       ├── update.ts      # Update command
-│   │       └── upgrade.ts     # Upgrade command (alias)
+│   │       ├── upgrade.ts     # Upgrade command (alias)
+│   │       └── self-update.ts # Self-update command
 │   ├── utils/
 │   │   ├── auth.ts           # Authentication & password handling
 │   │   ├── config.ts         # Config file management

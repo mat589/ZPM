@@ -3,6 +3,8 @@
 import { Command } from 'commander';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
+import * as fs from 'fs-extra';
+import * as path from 'path';
 import { AuthManager } from '../utils/auth';
 import { configManager } from '../utils/config';
 import { setupCommand } from './commands/setup';
@@ -13,14 +15,25 @@ import { uploadCommand } from './commands/upload';
 import { uninstallCommand } from './commands/uninstall';
 import { updateCommand } from './commands/update';
 import { upgradeCommand } from './commands/upgrade';
-import { checkSelfUpdate } from './commands/update';
+import { selfUpdateCommand, checkForUpdates } from './commands/self-update';
+
+// Get version from package.json
+function getVersion(): string {
+  try {
+    const packageJsonPath = path.join(__dirname, '../../package.json');
+    const packageJson = fs.readJSONSync(packageJsonPath);
+    return packageJson.version;
+  } catch {
+    return '1.0.1';
+  }
+}
 
 const program = new Command();
 
 program
   .name('zpm')
   .description('ZPM - The Zeus Project Manager')
-  .version('1.0.0');
+  .version(getVersion());
 
 // Helper function to authenticate before running commands
 async function withAuth(
@@ -147,14 +160,32 @@ program
     withAuth(() => upgradeCommand(projectName));
   });
 
+// Self-update command
+program
+  .command('self-update')
+  .alias('update-self')
+  .description('Update ZPM to the latest version')
+  .action(async () => {
+    try {
+      await selfUpdateCommand();
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error(chalk.red(`\n✗ Error: ${error.message}\n`));
+      } else {
+        console.error(chalk.red('\n✗ An unexpected error occurred.\n'));
+      }
+      process.exit(1);
+    }
+  });
+
 // Check for ZPM updates on startup
 async function checkUpdates(): Promise<void> {
-  const hasUpdate = await checkSelfUpdate();
+  const hasUpdate = await checkForUpdates();
   if (hasUpdate) {
     console.log(
       chalk.yellow('\n⚠ A new version of ZPM is available!')
     );
-    console.log(chalk.gray('  Run "npm install -g zpm" to update.\n'));
+    console.log(chalk.gray('  Run "zpm self-update" to update.\n'));
   }
 }
 
