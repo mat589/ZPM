@@ -1,0 +1,35 @@
+{
+  "name": "zpm",
+  "version": "1.0.2",
+  "description": "The Zeus Project Manager",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "postinstall": "test -f dist/cli/index.js && chmod +x dist/cli/index.js; chmod +x bin/zpm",
+    "prepack": "npm run build",
+    "start": "node dist/cli/index.js",
+    "dev": "ts-node src/cli/index.ts"
+  },
+  "bin": {
+    "zpm": "./dist/cli/index.js"
+  },
+  "keywords": [
+    "project-manager",
+    "zeus",
+    "cli"
+  ],
+  "author": "ZPM Team",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^11.0.0",
+    "node-fetch": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "ts-node": "^10.9.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

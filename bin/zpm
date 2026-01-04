@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+
+const { spawn } = require('child_process');
+const path = require('path');
+
+// Get the directory where this script is located
+const scriptDir = __dirname;
+const cliPath = path.join(scriptDir, '..', 'dist', 'cli', 'index.js');
+
+// Spawn the actual CLI
+const child = spawn('node', [cliPath], {
+  stdio: 'inherit',
+  cwd: scriptDir
+});
+
+child.on('error', (err) => {
+  console.error('Failed to start zpm:', err);
+  process.exit(1);
+});
+
+child.on('close', (code) => {
+  process.exit(code);
+});
